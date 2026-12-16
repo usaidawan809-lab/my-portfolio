@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Smart Hospital & Clinic Slot Booking System</title>
+<meta name="claude:search" content="A complete hospital and clinic appointment booking website in one HTML file, made for a DBMS project. It has a frontend, a built-in backend with API routes, and a relational database with tables, rows, columns, keys and constraints that you can inspect.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f2f7f6;--sf:#fff;--tx:#12303a;--mu:#5d7882;--pr:#0f6b73;--pt:#fff;--ac:#e8a33d;--ln:#d5e3e1;--ok:#1d8a5a;--er:#c8453b;--sel:#dff1ee;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1b1f;--sf:#15282d;--tx:#e3f0ee;--mu:#90aab1;--pr:#4fc1c9;--pt:#06262a;--ac:#f0b657;--ln:#254048;--ok:#4cc58d;--er:#ef7a70;--sel:#1b3d43;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1b1f;--sf:#15282d;--tx:#e3f0ee;--mu:#90aab1;--pr:#4fc1c9;--pt:#06262a;--ac:#f0b657;--ln:#254048;--ok:#4cc58d;--er:#ef7a70;--sel:#1b3d43;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+header,main,nav{max-width:1000px;margin:auto;padding:0 18px}
+header{padding-top:22px}
+h1{font-size:clamp(22px,5vw,32px);margin:0;letter-spacing:-.5px}
+header p{margin:4px 0 0;color:var(--mu)}
+nav{display:flex;gap:6px;margin-top:12px;overflow-x:auto}
+nav button{border:1px solid var(--ln);background:var(--sf);color:var(--tx);padding:9px 15px;border-radius:999px;font:600 14px inherit;cursor:pointer;white-space:nowrap}
+nav button.on{background:var(--pr);color:var(--pt);border-color:var(--pr)}
+main{margin-top:14px;margin-bottom:40px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:14px;padding:18px;margin-bottom:14px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}
+label{display:block;font-size:13px;font-weight:600;color:var(--mu);margin-bottom:4px}
+input,select{width:100%;padding:10px;border:1px solid var(--ln);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit}
+:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+h2{font-size:17px;margin:0 0 12px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}
+.slot{padding:10px 0;border:1px solid var(--pr);border-radius:9px;background:transparent;color:var(--pr);font:600 14px inherit;cursor:pointer}
+.slot.sel{background:var(--pr);color:var(--pt)}
+.slot:disabled{border-color:var(--ln);color:var(--mu);text-decoration:line-through;cursor:not-allowed;opacity:.6}
+.btn{background:var(--ac);color:#2a1c00;border:0;padding:11px 20px;border-radius:9px;font:700 15px inherit;cursor:pointer}
+.btn.sm{padding:6px 11px;font-size:13px;background:transparent;color:var(--er);border:1px solid var(--er)}
+.msg{margin-top:12px;font-weight:600}.ok{color:var(--ok)}.er{color:var(--er)}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--ln);white-space:nowrap}
+th{color:var(--mu);font-weight:600;vertical-align:bottom}
+th small{display:block;font-weight:400;font-size:11px;color:var(--pr)}
+.tag{display:inline-block;padding:2px 9px;border-radius:99px;background:var(--sel);color:var(--pr);font-size:12px;font-weight:600}
+pre{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:14px;overflow-x:auto;font-size:13px;margin:0;max-height:300px}
+.empty{color:var(--mu)}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.stats div{flex:1;min-width:110px;background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px}
+.stats b{font-size:24px;display:block}
+</style>
+</head>
+<body>
+<header>
+<h1>Smart Hospital & Clinic Slot Booking System</h1>
+<p>Frontend → Backend API → Relational database, all in this one file.</p>
+</header>
+<nav id="nav"></nav>
+<main id="app"></main>
+
+<script>
+/* ============ BACKEND LAYER 1: DATABASE ENGINE (tables, columns, rows, constraints) ============ */
+const SCHEMA={
+ Department:{cols:[
+  {n:"dept_id",t:"INT",k:"PK"},
+  {n:"name",t:"VARCHAR(60)",k:"UNIQUE"}]},
+ Doctor:{cols:[
+  {n:"doctor_id",t:"INT",k:"PK"},
+  {n:"name",t:"VARCHAR(80)",k:"NOT NULL"},
+  {n:"dept_id",t:"INT",k:"FK",ref:["Department","dept_id"]},
+  {n:"fee",t:"DECIMAL(8,2)",k:"DEFAULT 0"}]},
+ Patient:{cols:[
+  {n:"patient_id",t:"INT",k:"PK"},
+  {n:"name",t:"VARCHAR(80)",k:"NOT NULL"},
+  {n:"age",t:"INT",k:"CHECK 0-120",chk:v=>v>=0&&v<=120},
+  {n:"phone",t:"CHAR(10)",k:"NOT NULL",chk:v=>/^\d{10}$/.test(v)}]},
+ Appointment:{cols:[
+  {n:"appt_id",t:"INT",k:"PK"},
+  {n:"patient_id",t:"INT",k:"FK",ref:["Patient","patient_id"]},
+  {n:"doctor_id",t:"INT",k:"FK",ref:["Doctor","doctor_id"]},
+  {n:"date",t:"DATE",k:"NOT NULL"},
+  {n:"slot_time",t:"TIME",k:"NOT NULL"},
+  {n:"status",t:"ENUM",k:"Booked/Cancelled",chk:v=>v=="Booked"||v=="Cancelled"}]}};
+const KEY="shcsbs_v2";
+let DB={};
+function seed(){DB={Department:[],Doctor:[],Patient:[],Appointment:[]};
+ ["General Medicine","Cardiology","Pediatrics","Orthopedics","Dermatology"].forEach(n=>insert("Department",{name:n}));
+ [["Dr. Anita Sharma",1,300],["Dr. Rohan Mehta",2,800],["Dr. Priya Nair",3,500],["Dr. Imran Khan",4,600],["Dr. Sneha Verma",5,450],["Dr. Vikram Singh",1,350]].forEach(d=>insert("Doctor",{name:d[0],dept_id:d[1],fee:d[2]}));}
+function load(){try{const s=localStorage.getItem(KEY);if(s){DB=JSON.parse(s);return}}catch(e){}seed()}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+function insert(t,o){
+ const cols=SCHEMA[t].cols,pk=cols[0].n,row={};
+ row[pk]=DB[t].reduce((m,r)=>Math.max(m,r[pk]),0)+1; // AUTO_INCREMENT
+ for(const c of cols.slice(1)){
+  let v=o[c.n];if(v===undefined&&c.n=="status")v="Booked";if(v===undefined&&c.n=="fee")v=0;
+  if(v===undefined||v===null||v==="")throw new Error(`Column ${c.n} cannot be empty (NOT NULL).`);
+  if(c.chk&&!c.chk(v))throw new Error(`Value for ${c.n} breaks the CHECK constraint.`);
+  if(c.k=="UNIQUE"&&DB[t].some(r=>String(r[c.n]).toLowerCase()==String(v).toLowerCase()))throw new Error(`${c.n} must be unique.`);
+  if(c.ref&&!DB[c.ref[0]].some(r=>r[c.ref[1]]==v))throw new Error(`FOREIGN KEY failed: ${c.n} has no match in ${c.ref[0]}.`);
+  row[c.n]=v}
+ if(t=="Appointment"&&DB[t].some(r=>r.doctor_id==row.doctor_id&&r.date==row.date&&r.slot_time==row.slot_time&&r.status=="Booked"&&row.status=="Booked"))
+  throw new Error("UNIQUE failed: that slot is already booked.");
+ DB[t].push(row);persist();return row;}
+const select=(t,f=()=>true)=>DB[t].filter(f);
+function update(t,id,patch){const r=DB[t].find(x=>x[SCHEMA[t].cols[0].n]==id);if(!r)throw new Error("Row not found.");Object.assign(r,patch);persist();return r}
+
+/* ============ BACKEND LAYER 2: API ROUTES (with request log) ============ */
+const LOG=[];
+function api(method,path,body){
+ try{const r=route(method,path,body||{});LOG.unshift({time:new Date().toLocaleTimeString(),method,path,status:method=="POST"?201:200});return r}
+ catch(e){LOG.unshift({time:new Date().toLocaleTimeString(),method,path,status:400,note:e.message});throw e}}
+function route(m,p,b){
+ const q=new URLSearchParams(p.split("?")[1]||""),u=p.split("?")[0];
+ if(m=="GET"&&u=="/api/slots")return select("Appointment",a=>a.doctor_id==q.get("doctor_id")&&a.date==q.get("date")&&a.status=="Booked").map(a=>a.slot_time);
+ if(m=="GET"&&u=="/api/appointments")return select("Appointment").map(a=>{const d=select("Doctor",x=>x.doctor_id==a.doctor_id)[0],pt=select("Patient",x=>x.patient_id==a.patient_id)[0];
+  return{...a,patient:pt.name,doctor:d.name,department:select("Department",x=>x.dept_id==d.dept_id)[0].name}}).sort((x,y)=>(y.date+y.slot_time).localeCompare(x.date+x.slot_time));
+ if(m=="POST"&&u=="/api/doctors")return insert("Doctor",{name:(b.name||"").trim(),dept_id:+b.dept_id,fee:+b.fee||0});
+ if(m=="POST"&&u=="/api/appointments"){
+  const name=(b.name||"").trim(),phone=(b.phone||"").trim();
+  if(name.length<2)throw new Error("Enter the patient’s full name.");
+  if(b.age===""||isNaN(+b.age))throw new Error("Enter a valid age.");
+  if(!/^\d{10}$/.test(phone))throw new Error("Phone number must be 10 digits.");
+  if(!b.slot_time)throw new Error("Select a time slot first.");
+  let pt=select("Patient",x=>x.phone==phone&&x.name.toLowerCase()==name.toLowerCase())[0];
+  const snap=JSON.stringify(DB);
+  try{if(!pt)pt=insert("Patient",{name,age:+b.age,phone});return insert("Appointment",{patient_id:pt.patient_id,doctor_id:+b.doctor_id,date:b.date,slot_time:b.slot_time,status:"Booked"})}
+  catch(e){DB=JSON.parse(snap);persist();throw e} // rollback
+ }
+ let c=u.match(/^\/api\/appointments\/(\d+)\/cancel$/);if(m=="POST"&&c)return update("Appointment",c[1],{status:"Cancelled"});
+ throw new Error("Route not found.");}
+
+/* ============ FRONTEND ============ */
+const TIMES=["09:00","09:30","10:00","10:30","11:00","11:30","12:00","12:30","16:00","16:30","17:00","17:30","18:00","18:30"];
+const TABS=[["book","Book slot"],["appts","Appointments"],["docs","Doctors"],["pats","Patients"],["db","Database"],["log","API log"]];
+const today=()=>new Date().toISOString().slice(0,10);
+let tab="book",sel={dept:1,doc:1,date:today(),time:""};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const dept=id=>(DB.Department.find(d=>d.dept_id==id)||{}).name;
+function table(t,showKeys){const cols=SCHEMA[t].cols,rows=DB[t];
+ return `<div class="tw"><table><tr>${cols.map(c=>`<th>${c.n}<small>${c.t} · ${c.k}${c.ref?" → "+c.ref[0]:""}</small></th>`).join("")}</tr>${rows.length?rows.map(r=>`<tr>${cols.map(c=>`<td>${esc(r[c.n])}</td>`).join("")}</tr>`).join(""):`<tr><td colspan="${cols.length}" class="empty">No rows yet.</td></tr>`}</table></div>`}
+function render(){const n=$("nav");n.innerHTML="";TABS.forEach(([k,l])=>{const b=document.createElement("button");b.textContent=l;if(k==tab)b.className="on";b.onclick=()=>{tab=k;render()};n.appendChild(b)});$("app").innerHTML="";({book:vBook,appts:vAppts,docs:vDocs,pats:vPats,db:vDb,log:vLog})[tab]()}
+
+function vBook(){
+ const docs=DB.Doctor.filter(d=>d.dept_id==sel.dept);
+ if(!docs.find(d=>d.doctor_id==sel.doc))sel.doc=docs[0]?docs[0].doctor_id:0;
+ const taken=sel.doc?api("GET",`/api/slots?doctor_id=${sel.doc}&date=${sel.date}`):[];
+ $("app").innerHTML=`<div class="stats"><div><b>${DB.Doctor.length}</b>Doctors</div><div><b>${DB.Patient.length}</b>Patients</div><div><b>${DB.Appointment.filter(a=>a.status=="Booked").length}</b>Active bookings</div></div>
+ <div class="card"><h2>1. Choose doctor and date</h2><div class="row">
+ <div><label for="dp">Department</label><select id="dp">${DB.Department.map(d=>`<option value="${d.dept_id}" ${d.dept_id==sel.dept?"selected":""}>${esc(d.name)}</option>`).join("")}</select></div>
+ <div><label for="dc">Doctor</label><select id="dc">${docs.map(d=>`<option value="${d.doctor_id}" ${d.doctor_id==sel.doc?"selected":""}>${esc(d.name)} (₹${d.fee})</option>`).join("")}</select></div>
+ <div><label for="dt">Date</label><input type="date" id="dt" min="${today()}" value="${sel.date}"></div></div></div>
+ <div class="card"><h2>2. Pick a time slot</h2><div class="slots" id="sl"></div></div>
+ <div class="card"><h2>3. Patient details</h2><div class="row">
+ <div><label for="pn">Full name</label><input id="pn"></div>
+ <div><label for="pa">Age</label><input id="pa" type="number" min="0" max="120"></div>
+ <div><label for="ph">Phone</label><input id="ph" type="tel" placeholder="10-digit number"></div></div>
+ <p><button class="btn" id="bk">Confirm booking</button></p><div class="msg" id="ms" role="status"></div></div>`;
+ TIMES.forEach(t=>{const b=document.createElement("button");b.className="slot"+(sel.time==t?" sel":"");b.textContent=t;b.disabled=taken.includes(t)||!sel.doc;
+  b.onclick=()=>{sel.time=t;[...$("sl").children].forEach(x=>x.classList.toggle("sel",x.textContent==t))};$("sl").appendChild(b)});
+ $("dp").onchange=e=>{sel.dept=+e.target.value;sel.time="";render()};
+ $("dc").onchange=e=>{sel.doc=+e.target.value;sel.time="";render()};
+ $("dt").onchange=e=>{sel.date=e.target.value||today();sel.time="";render()};
+ $("bk").onclick=()=>{const m=$("ms");
+  try{const r=api("POST","/api/appointments",{name:$("pn").value,age:$("pa").value,phone:$("ph").value,doctor_id:sel.doc,date:sel.date,slot_time:sel.time});
+   const t=sel.time;sel.time="";render();const n=$("ms");n.className="msg ok";n.textContent=`Booked. Appointment #${r.appt_id} on ${sel.date} at ${t}.`}
+  catch(e){m.className="msg er";m.textContent=e.message}};}
+
+function vAppts(){const r=api("GET","/api/appointments");
+ $("app").innerHTML=`<div class="card"><h2>All appointments</h2>${r.length?`<div class="tw"><table><tr><th>ID</th><th>Patient</th><th>Doctor</th><th>Department</th><th>Date</th><th>Time</th><th>Status</th><th></th></tr>${r.map(x=>`<tr><td>${x.appt_id}</td><td>${esc(x.patient)}</td><td>${esc(x.doctor)}</td><td>${esc(x.department)}</td><td>${x.date}</td><td>${x.slot_time}</td><td><span class="tag">${x.status}</span></td><td>${x.status=="Booked"?`<button class="btn sm" data-id="${x.appt_id}">Cancel</button>`:""}</td></tr>`).join("")}</table></div>`:'<div class="empty">No appointments yet. Book a slot from the Book slot tab.</div>'}</div>`;
+ document.querySelectorAll("button[data-id]").forEach(b=>b.onclick=()=>{api("POST",`/api/appointments/${b.dataset.id}/cancel`);vAppts()});}
+
+function vDocs(){
+ $("app").innerHTML=`<div class="card"><h2>Add a doctor</h2><div class="row"><div><label for="nn">Name</label><input id="nn" placeholder="Dr. Full Name"></div>
+ <div><label for="nd">Department</label><select id="nd">${DB.Department.map(d=>`<option value="${d.dept_id}">${esc(d.name)}</option>`).join("")}</select></div>
+ <div><label for="nf">Fee (₹)</label><input id="nf" type="number" min="0" value="400"></div></div><p><button class="btn" id="ad">Add doctor</button></p><div class="msg er" id="dm"></div></div>
+ <div class="card"><h2>Doctors</h2><div class="tw"><table><tr><th>ID</th><th>Name</th><th>Department</th><th>Fee</th><th>Active bookings</th></tr>${DB.Doctor.map(d=>`<tr><td>${d.doctor_id}</td><td>${esc(d.name)}</td><td>${esc(dept(d.dept_id))}</td><td>₹${d.fee}</td><td>${DB.Appointment.filter(a=>a.doctor_id==d.doctor_id&&a.status=="Booked").length}</td></tr>`).join("")}</table></div></div>`;
+ $("ad").onclick=()=>{try{api("POST","/api/doctors",{name:$("nn").value,dept_id:$("nd").value,fee:$("nf").value});render()}catch(e){$("dm").textContent=e.message}};}
+
+function vPats(){$("app").innerHTML=`<div class="card"><h2>Patients</h2>${table("Patient")}</div>`}
+
+function vDb(){
+ const sql=Object.entries(SCHEMA).map(([t,s])=>`CREATE TABLE ${t} (\n`+s.cols.map(c=>`  ${c.n} ${c.t}${c.k=="PK"?" PRIMARY KEY AUTO_INCREMENT":c.k=="UNIQUE"?" UNIQUE NOT NULL":c.k=="NOT NULL"?" NOT NULL":c.k.startsWith("CHECK")?" "+c.k.replace("CHECK 0-120","CHECK (age BETWEEN 0 AND 120)"):c.k.startsWith("DEFAULT")?" "+c.k:""}${c.ref?`,\n  FOREIGN KEY (${c.n}) REFERENCES ${c.ref[0]}(${c.ref[1]})`:""}`).join(",\n")+(t=="Appointment"?",\n  UNIQUE (doctor_id, date, slot_time)  -- no double booking":"")+"\n);").join("\n\n");
+ $("app").innerHTML=`<div class="card"><h2>SQL schema</h2><pre>${esc(sql)}</pre></div>`+Object.keys(SCHEMA).map(t=>`<div class="card"><h2>${t} <span class="tag">${SCHEMA[t].cols.length} columns</span> <span class="tag">${DB[t].length} rows</span></h2>${table(t)}</div>`).join("")+`<p><button class="btn" id="rs">Reset all data</button></p>`;
+ $("rs").onclick=function(){if(this.dataset.c){seed();persist();render()}else{this.dataset.c=1;this.textContent="Tap again to confirm reset"}};}
+
+function vLog(){$("app").innerHTML=`<div class="card"><h2>Backend API requests</h2>${LOG.length?`<div class="tw"><table><tr><th>Time</th><th>Method</th><th>Route</th><th>Status</th><th>Note</th></tr>${LOG.slice(0,60).map(l=>`<tr><td>${l.time}</td><td>${l.method}</td><td>${esc(l.path)}</td><td class="${l.status>=400?"er":"ok"}">${l.status}</td><td>${esc(l.note||"")}</td></tr>`).join("")}</table></div>`:'<div class="empty">No requests yet. Book a slot to see the API calls.</div>'}</div>`}
+
+load();render();
+</script>
+</body>
+</html>
